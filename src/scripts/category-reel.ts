@@ -59,7 +59,7 @@ export function initReel(root: HTMLElement): void {
   let anim: { from: number; to: number; start: number } | null = null;
   let holdUntil = 0;
   let resumeAt = 0;
-  let autoplay = !reduced;
+  let autoplay = !reduced && count > 1;
   let hovering = false;
   let wheelTimer = 0;
   let nameStride = 46;
@@ -147,6 +147,13 @@ export function initReel(root: HTMLElement): void {
   };
 
   const frameStep = (now: number) => {
+    if (count < 2) {
+      position = loopStart;
+      anim = null;
+      paint();
+      requestAnimationFrame(frameStep);
+      return;
+    }
     rebase();
     if (anim) {
       const t = clamp((now - anim.start) / MOVE_MS, 0, 1);
@@ -155,12 +162,12 @@ export function initReel(root: HTMLElement): void {
         position = anim.to;
         anim = null;
         holdUntil = now + HOLD_MS;
-        if (!reduced) autoplay = resumeAt <= now;
+        if (!reduced && count > 1) autoplay = resumeAt <= now;
       }
     } else if (!dragging && !hovering && autoplay && now >= holdUntil && now >= resumeAt) {
       animateTo(Math.round(position) + 1);
     } else if (!dragging && !autoplay && resumeAt && now >= resumeAt) {
-      autoplay = true;
+      autoplay = count > 1;
       holdUntil = now + HOLD_MS;
     }
     rebase();

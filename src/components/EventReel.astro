@@ -23,7 +23,7 @@ const {
   emptyLabel = 'Αρχική',
 } = Astro.props;
 
-const copies = slides.length ? [0, 1, 2, 3, 4] : [];
+const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
 ---
   {
     showBack && (
@@ -41,7 +41,7 @@ const copies = slides.length ? [0, 1, 2, 3, 4] : [];
       </section>
     )
   }
-  <section id="reel" class="reel-stage" data-reel data-items={JSON.stringify(slides)} aria-roledescription="carousel" hidden={slides.length === 0}>
+  <section id="reel" class="reel-stage" data-reel data-items={JSON.stringify(slides)} style={`--reel-count: ${slides.length}`} aria-roledescription="carousel" hidden={slides.length === 0}>
     <div class="reel-spine" aria-hidden="true">
       <span class="reel-spine-label is-top">Scroll to explore</span>
       <span class="reel-spine-label is-mid" data-reel-count>01 / 06</span>
@@ -185,11 +185,12 @@ const copies = slides.length ? [0, 1, 2, 3, 4] : [];
   .reel-names {
     position: absolute;
     z-index: 4;
-    top: calc(50% - var(--frame-h) / 2);
+    top: 50%;
     left: calc(50% - var(--frame-w) / 2 + 78px);
     width: calc(var(--frame-w) * 0.44);
-    height: var(--frame-h);
+    height: min(var(--frame-h), calc(var(--reel-count) * var(--name-stride)));
     overflow: hidden;
+    transform: translateY(-50%);
   }
 
   .reel-window {
