@@ -14,14 +14,14 @@ const PHOTOS = [
 ];
 
 const NAV = [
-  { label: 'Εκδηλώσεις', href: '/browse', glyph: 'calendar', wide: true },
-  { label: 'Πανηγύρια', href: '/categories?category=panigyria', glyph: 'sun', wide: true },
-  { label: 'Μουσική', href: '/categories?category=music', glyph: 'music', wide: true },
-  { label: 'Οικογένεια', href: '/categories?category=family', glyph: 'people', wide: true },
-  { label: 'Γεύσεις', href: '/categories?category=food', glyph: 'glass', wide: false },
-  { label: 'Πολιτισμός', href: '/categories?category=culture', glyph: 'columns', wide: false },
-  { label: 'Εξορμήσεις', href: '/categories?category=outings', glyph: 'tree', wide: false },
-  { label: 'Καταχώρηση', href: '/submit', glyph: 'plus', wide: true },
+  { label: 'Εκδηλώσεις', href: '/browse', glyph: 'calendar' },
+  { label: 'Πανηγύρια', href: '/categories?category=panigyria', glyph: 'sun' },
+  { label: 'Μουσική', href: '/categories?category=music', glyph: 'music' },
+  { label: 'Γεύσεις', href: '/categories?category=food', glyph: 'glass' },
+  { label: 'Πολιτισμός', href: '/categories?category=culture', glyph: 'columns' },
+  { label: 'Οικογένεια', href: '/categories?category=family', glyph: 'people' },
+  { label: 'Εξορμήσεις', href: '/categories?category=outings', glyph: 'tree' },
+  { label: 'Καταχώρηση', href: '/submit', glyph: 'plus' },
 ];
 const NAV_FOCUS = NAV.findIndex((item) => item.glyph === 'music');
 
@@ -429,7 +429,7 @@ export default function Overture({ skipIntro = false }: { skipIntro?: boolean })
         <nav className="ov-nav" aria-label="Κύρια">
           <span className="ov-nav-pad" aria-hidden="true" />
           {NAV.map((item, index) => (
-            <span key={item.href} className={item.wide ? 'ov-slot' : 'ov-slot ov-slot-more'}>
+            <span key={item.href} className="ov-slot">
               <a
                 href={item.href}
                 className="ov-link"
@@ -506,18 +506,17 @@ const CSS = `
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 18px;
+  gap: 12px;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   line-height: 1;
   text-transform: uppercase;
 }
 .ov-slot {
   display: contents;
 }
-.ov-slot-more,
 .ov-nav-pad {
   display: none;
 }
@@ -712,8 +711,7 @@ const CSS = `
     width: 100%;
     height: calc((var(--ov-nav-h) - var(--ov-slot-h)) / 2);
   }
-  .ov-slot,
-  .ov-slot-more {
+  .ov-slot {
     display: grid;
     place-items: center;
     position: relative;
