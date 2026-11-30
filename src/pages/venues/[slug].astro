@@ -21,7 +21,7 @@ const summary = venue ? plainText(venue.description).replace(/\s+/g, ' ').slice(
 const html = venue ? renderDescription(venue.description) : '';
 const fullImage = venue ? venue.imageUrl.replace(/\?.*$/, '') + (venue.imageUrl.includes('cdn.sanity.io') ? '?auto=format&q=85' : '') : '';
 const mapHref = venue?.googleMapsUrl || (venue ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.locationName}, ${venue.district}, Cyprus`)}` : '#');
-const backHref = venue ? doorHref(venue.category) : '/?ready=1';
+const backHref = venue ? doorHref(venue.category) : '/';
 const backLabel = venue ? categoryLabels[venue.category] : 'Αρχική';
 const subLabel = venue?.subcategory ? subcategoryLabel(venue.subcategory) : '';
 ---
@@ -84,7 +84,7 @@ const subLabel = venue?.subcategory ? subcategoryLabel(venue.subcategory) : '';
             <h1>Δεν βρέθηκε</h1>
             <p class="event-missing">Ο χώρος μπορεί να μην έχει δημοσιευτεί ακόμα.</p>
             <div class="event-actions">
-              <a class="is-solid" href="/?ready=1">Αρχική</a>
+              <a class="is-solid" href="/">Αρχική</a>
             </div>
           </>
         )
