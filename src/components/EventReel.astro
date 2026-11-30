@@ -251,13 +251,16 @@ const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
     display: flex;
     align-items: center;
     height: var(--media-stride);
+    overflow: hidden;
   }
 
   .reel-card {
     display: grid;
-    place-items: center;
+    grid-template: 1fr / 1fr;
     width: 100%;
     height: 100%;
+    min-height: 0;
+    max-height: 100%;
     overflow: hidden;
     background: transparent;
   }
@@ -266,43 +269,88 @@ const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
     display: block;
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
     object-fit: contain;
     object-position: center;
   }
 
   @media (max-width: 800px) {
     .reel-stage {
-      --frame-w: calc(100vw - 16px);
-      --frame-h: 60dvh;
-      --frame-radius: 22px;
-      --gap: 8px;
-      --reel-inset: 10px;
-      --name-stride: 34px;
+      --frame-w: calc(100vw - 28px);
+      --frame-radius: 28px;
+      --name-stride: 64px;
+      --name-band: min(calc(var(--name-stride) * 3), calc(var(--reel-count) * var(--name-stride)));
+      --photo-h: min(42dvh, 360px);
+      --frame-h: calc(var(--photo-h) + var(--name-band) + 40px);
+      --frame-top: max(16px, calc(50dvh - var(--frame-h) / 2));
     }
 
     .reel-frame {
+      top: var(--frame-top);
       border-radius: var(--frame-radius);
+      transform: translateX(-50%);
     }
 
     .reel-spine {
       display: none;
     }
 
+    .reel-window {
+      top: calc(var(--frame-top) + 14px);
+      left: calc(50% - var(--frame-w) / 2 + 14px);
+      right: auto;
+      width: calc(var(--frame-w) - 28px);
+      height: var(--photo-h);
+    }
+
     .reel-names {
-      left: calc(50% - var(--frame-w) / 2 + 26px);
-      width: calc(var(--frame-w) * 0.48);
+      top: calc(var(--frame-top) + 26px + var(--photo-h) + var(--name-band) / 2);
+      left: calc(50% - var(--frame-w) / 2 + 18px);
+      width: calc(var(--frame-w) - 36px);
+      height: var(--name-band);
+      transform: translateY(-50%);
     }
 
     .reel-name {
-      gap: 0;
-      padding-left: 0;
-      font-size: 15px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+      height: var(--name-stride);
+      padding: 0;
+      overflow: hidden;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      white-space: normal;
+    }
+
+    .reel-title,
+    .reel-meta {
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .reel-title {
+      line-height: 1.15;
     }
 
     .reel-meta {
-      display: none;
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
     }
+  }
 
+  @media (max-width: 720px) {
+    main:has(.door-filters) .reel-stage {
+      --photo-h: min(42dvh, 340px, calc(100dvh - 250px - var(--name-band)));
+      --frame-h: calc(var(--photo-h) + var(--name-band) + 40px);
+      --frame-top: 214px;
+    }
   }
 
   .reel-back {

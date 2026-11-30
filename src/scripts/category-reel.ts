@@ -68,7 +68,7 @@ export function initReel(root: HTMLElement): void {
   const measure = () => {
     const media = root.querySelector<HTMLElement>('.reel-window');
     mediaStride = (media ?? frame).getBoundingClientRect().height;
-    nameStride = window.innerWidth < 800 ? 34 : window.innerWidth >= 1100 ? 46 : 44;
+    nameStride = window.innerWidth < 800 ? 64 : window.innerWidth >= 1100 ? 46 : 44;
     root.style.setProperty('--media-stride', `${mediaStride}px`);
     root.style.setProperty('--name-stride', `${nameStride}px`);
   };
