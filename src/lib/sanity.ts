@@ -115,7 +115,7 @@ function imageUrl(url?: string): string {
   if (!url) return '/media/fallback.jpg';
   if (!url.includes('cdn.sanity.io')) return url;
   const join = url.includes('?') ? '&' : '?';
-  return `${url}${join}w=1600&h=1000&fit=crop&auto=format&q=75`;
+  return `${url}${join}w=1600&fit=max&auto=format&q=80`;
 }
 
 export function normalizeEvent(doc: SanityEvent | null): EventRecord | null {
