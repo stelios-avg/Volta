@@ -276,14 +276,38 @@ const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
   }
 
   @media (max-width: 800px) {
+    body.reel-lock {
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body.reel-lock main {
+      height: auto;
+    }
+
+    body.reel-lock .studio-credit {
+      position: static;
+      left: auto;
+      bottom: auto;
+      display: block;
+      width: max-content;
+      margin: 8px auto 28px;
+      transform: none;
+    }
+
     .reel-stage {
       --frame-w: calc(100vw - 28px);
       --frame-radius: 28px;
       --name-stride: 64px;
       --name-band: min(calc(var(--name-stride) * 3), calc(var(--reel-count) * var(--name-stride)));
-      --photo-h: min(42dvh, 360px);
+      --photo-h: min(78vw, 420px);
       --frame-h: calc(var(--photo-h) + var(--name-band) + 40px);
-      --frame-top: max(16px, calc(50dvh - var(--frame-h) / 2));
+      --frame-top: max(16px, calc(50vh - var(--frame-h) / 2));
+      height: auto;
+      min-height: calc(var(--frame-top) + var(--frame-h) + 28px);
+      overflow: visible;
+      touch-action: pan-y;
     }
 
     .reel-frame {
@@ -347,9 +371,8 @@ const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
 
   @media (max-width: 720px) {
     main:has(.door-filters) .reel-stage {
-      --photo-h: min(42dvh, 340px, calc(100dvh - 250px - var(--name-band)));
-      --frame-h: calc(var(--photo-h) + var(--name-band) + 40px);
       --frame-top: 214px;
+      min-height: calc(var(--frame-top) + var(--frame-h) + 28px);
     }
   }
 

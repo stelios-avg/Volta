@@ -226,7 +226,7 @@ export function initReel(root: HTMLElement): void {
     pointerAt = now;
     dragOrigin = position;
     rebase();
-    if (moved) event.preventDefault();
+    if (moved && count > 1) event.preventDefault();
   });
 
   const release = (event: PointerEvent) => {

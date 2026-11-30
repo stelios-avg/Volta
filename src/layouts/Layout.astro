@@ -36,6 +36,15 @@ const json = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline>
+      try {
+        var narrow = Math.min(screen.width, screen.height);
+        if (narrow && innerWidth > narrow * 1.25) {
+          var meta = document.querySelector('meta[name="viewport"]');
+          if (meta) meta.setAttribute('content', 'width=' + Math.round(narrow) + ', initial-scale=1, viewport-fit=cover');
+        }
+      } catch (error) {}
+    </script>
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {robots && <meta name="robots" content={robots} />}
