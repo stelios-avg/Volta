@@ -190,15 +190,6 @@
   }
 }
 
-html,
-:where(a, button, label, summary) {
-  cursor: url('/cursor.png') 16 16, auto;
-}
-
-:where(input:not([type='file']), textarea, select) {
-  cursor: text;
-}
-
 .logo-tap {
   position: fixed;
   z-index: 80;
