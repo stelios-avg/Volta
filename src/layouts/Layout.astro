@@ -60,7 +60,7 @@ const json = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
       try {
         if (sessionStorage.getItem('volta-enter') === '1') {
           sessionStorage.removeItem('volta-enter');
-          document.documentElement.classList.add('is-entering');
+          if (location.pathname !== '/') document.documentElement.classList.add('is-entering');
         }
       } catch (error) {}
     </script>
@@ -113,7 +113,7 @@ const json = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
           } catch {
             return;
           }
-          if (url.origin !== location.origin || url.pathname === location.pathname) return;
+          if (url.origin !== location.origin || url.pathname === location.pathname || url.pathname === '/') return;
           event.preventDefault();
           const curtain = document.querySelector('.page-curtain');
           if (!curtain) {
