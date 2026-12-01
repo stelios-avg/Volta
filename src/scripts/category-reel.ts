@@ -56,10 +56,11 @@ export function initReel(root: HTMLElement): void {
   let dragging = false;
   let moved = false;
   let velocity = 0;
-  let anim: { from: number; to: number; start: number } | null = null;
+  let anim: { from: number; to: number; start: number; duration: number } | null = null;
   let holdUntil = 0;
   let resumeAt = 0;
-  let autoplay = !reduced && count > 1;
+  const phone = () => window.matchMedia('(max-width: 800px)').matches;
+  let autoplay = !reduced && count > 1 && !phone();
   let hovering = false;
   let wheelTimer = 0;
   let nameStride = 46;
@@ -131,14 +132,14 @@ export function initReel(root: HTMLElement): void {
     paintMedia();
   };
 
-  const animateTo = (target: number) => {
+  const animateTo = (target: number, duration = MOVE_MS) => {
     if (reduced) {
       position = target;
       anim = null;
       paint();
       return;
     }
-    anim = { from: position, to: target, start: performance.now() };
+    anim = { from: position, to: target, start: performance.now(), duration };
   };
 
   const stopAutoplay = () => {
@@ -156,17 +157,17 @@ export function initReel(root: HTMLElement): void {
     }
     rebase();
     if (anim) {
-      const t = clamp((now - anim.start) / MOVE_MS, 0, 1);
+      const t = clamp((now - anim.start) / anim.duration, 0, 1);
       position = anim.from + (anim.to - anim.from) * ease(t);
       if (t >= 1) {
         position = anim.to;
         anim = null;
         holdUntil = now + HOLD_MS;
-        if (!reduced && count > 1) autoplay = resumeAt <= now;
+        if (!reduced && count > 1 && !phone()) autoplay = resumeAt <= now;
       }
     } else if (!dragging && !hovering && autoplay && now >= holdUntil && now >= resumeAt) {
       animateTo(Math.round(position) + 1);
-    } else if (!dragging && !autoplay && resumeAt && now >= resumeAt) {
+    } else if (!dragging && !autoplay && resumeAt && now >= resumeAt && !phone()) {
       autoplay = count > 1;
       holdUntil = now + HOLD_MS;
     }
@@ -239,7 +240,7 @@ export function initReel(root: HTMLElement): void {
       return;
     }
     const extra = clamp(velocity * 36, -0.45, 0.45);
-    animateTo(Math.round(position + extra));
+    animateTo(Math.round(position + extra), phone() ? 480 : MOVE_MS);
   };
 
   root.addEventListener('pointerup', release);

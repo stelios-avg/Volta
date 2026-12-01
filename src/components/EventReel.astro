@@ -41,7 +41,7 @@ const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
       </section>
     )
   }
-  <section id="reel" class="reel-stage" data-reel data-items={JSON.stringify(slides)} style={`--reel-count: ${slides.length}`} aria-roledescription="carousel" hidden={slides.length === 0}>
+  <section id="reel" class="reel-stage" data-reel data-single={slides.length < 2 ? '' : undefined} data-items={JSON.stringify(slides)} style={`--reel-count: ${slides.length}`} aria-roledescription="carousel" hidden={slides.length === 0}>
     <div class="reel-spine" aria-hidden="true">
       <span class="reel-spine-label is-top">Scroll to explore</span>
       <span class="reel-spine-label is-mid" data-reel-count>01 / 06</span>
@@ -307,6 +307,10 @@ const copies = slides.length > 1 ? [0, 1, 2, 3, 4] : slides.length ? [0] : [];
       height: auto;
       min-height: calc(var(--frame-top) + var(--frame-h) + 28px);
       overflow: visible;
+      touch-action: none;
+    }
+
+    .reel-stage[data-single] {
       touch-action: pan-y;
     }
 
