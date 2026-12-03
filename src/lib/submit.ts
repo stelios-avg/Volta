@@ -32,6 +32,13 @@ export function httpUrl(value: string): string | undefined {
   }
 }
 
+export function websiteUrl(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return httpUrl(withScheme);
+}
+
 export function isContact(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || /^\+?[0-9][0-9\s()-]{6,}$/.test(value);
 }
@@ -90,7 +97,7 @@ export function parseSubmitForm(form: FormData): { data?: SubmitPayload; errors:
   if (ticketRaw && !ticketUrl) errors.push('Ο σύνδεσμος εισιτηρίων πρέπει να ξεκινά με http ή https.');
 
   const organizerContact = field(form, 'organizerContact');
-  if (!isContact(organizerContact)) errors.push('Συμπλήρωσε email ή τηλέφωνο επικοινωνίας.');
+  if (organizerContact && !isContact(organizerContact)) errors.push('Το email ή το τηλέφωνο δεν είναι έγκυρο.');
 
   const priceText = (field(form, 'priceText') || 'Δωρεάν').slice(0, 40);
 
@@ -157,11 +164,11 @@ export function parseVenueForm(form: FormData): { data?: VenuePayload; errors: s
   if (mapsRaw && !googleMapsUrl) errors.push('Ο σύνδεσμος χάρτη πρέπει να ξεκινά με http ή https.');
 
   const siteRaw = field(form, 'websiteUrl');
-  const websiteUrl = siteRaw ? httpUrl(siteRaw) : undefined;
-  if (siteRaw && !websiteUrl) errors.push('Ο ιστότοπος πρέπει να ξεκινά με http ή https.');
+  const websiteUrlValue = siteRaw ? websiteUrl(siteRaw) : undefined;
+  if (siteRaw && !websiteUrlValue) errors.push('Ο ιστότοπος δεν είναι έγκυρος.');
 
   const organizerContact = field(form, 'organizerContact');
-  if (!isContact(organizerContact)) errors.push('Συμπλήρωσε email ή τηλέφωνο επικοινωνίας.');
+  if (organizerContact && !isContact(organizerContact)) errors.push('Το email ή το τηλέφωνο δεν είναι έγκυρο.');
 
   if (errors.length || !isDistrict(district) || !isCategory(category) || listingKind(category, subcategory) !== 'venue') {
     return { errors };
@@ -169,6 +176,6 @@ export function parseVenueForm(form: FormData): { data?: VenuePayload; errors: s
 
   return {
     errors: [],
-    data: { title, description, district, locationName, googleMapsUrl, websiteUrl, category, subcategory, organizerContact },
+    data: { title, description, district, locationName, googleMapsUrl, websiteUrl: websiteUrlValue, category, subcategory, organizerContact },
   };
 }

@@ -106,7 +106,7 @@ import { districtLabels } from '../lib/labels';
       </label>
       <label class="field" data-for="venue">
         <span>Ιστότοπος</span>
-        <input name="websiteUrl" type="url" inputmode="url" placeholder="https://" />
+        <input name="websiteUrl" type="text" inputmode="url" maxlength="300" placeholder="example.com" />
       </label>
     </div>
     <label class="field">
@@ -119,8 +119,8 @@ import { districtLabels } from '../lib/labels';
     </label>
     <label class="field">
       <span>Email ή τηλέφωνο επικοινωνίας</span>
-      <input name="organizerContact" required autocomplete="email" placeholder="name@example.com" />
-      <small>Μένει εσωτερικά στην ομάδα και δεν δημοσιεύεται.</small>
+      <input name="organizerContact" maxlength="160" placeholder="Προαιρετικά" />
+      <small>Προαιρετικά. Μένει εσωτερικά στην ομάδα και δεν δημοσιεύεται.</small>
     </label>
   </fieldset>
 

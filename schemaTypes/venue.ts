@@ -100,7 +100,7 @@ export const venueType = defineType({
       title: 'Contact',
       type: 'string',
       description: 'Email or phone. Not shown on the public page.',
-      validation: (rule) => rule.required().max(160),
+      validation: (rule) => rule.max(160),
     }),
     defineField({
       name: 'status',
