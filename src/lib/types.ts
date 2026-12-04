@@ -35,6 +35,12 @@ export interface VenueRecord {
   status: EventStatus;
 }
 
+export interface EventStop {
+  startDate: string;
+  district: District;
+  locationName: string;
+}
+
 export interface EventRecord {
   id: string;
   title: string;
@@ -49,6 +55,7 @@ export interface EventRecord {
   subcategory: string;
   priceText: string;
   ticketUrl?: string;
+  stops?: EventStop[];
   imageUrl: string;
   imageAlt: string;
   isFeatured: boolean;
@@ -65,4 +72,5 @@ export interface FilterableEvent {
   title?: string;
   locationName?: string;
   searchText?: string;
+  stops?: { startDate: string; endDate?: string; district: District; locationName?: string }[];
 }

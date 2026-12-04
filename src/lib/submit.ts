@@ -1,5 +1,6 @@
 import { isCategory, isDistrict, listingKind, type Category, type District } from '../../shared/taxonomy';
 import { cyprusLocalToISO } from './dates';
+import type { EventStop } from './types';
 
 export interface SubmitPayload {
   title: string;
@@ -14,12 +15,39 @@ export interface SubmitPayload {
   priceText: string;
   ticketUrl?: string;
   organizerContact: string;
+  stops?: EventStop[];
   tier: 'free' | 'boosted';
 }
 
 function field(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function listField(form: FormData, name: string): string[] {
+  return form.getAll(name).map((value) => (typeof value === 'string' ? value.trim() : ''));
+}
+
+function extraStops(form: FormData): { stops: EventStop[]; error?: string } {
+  const days = listField(form, 'stopDay');
+  const times = listField(form, 'stopTime');
+  const districts = listField(form, 'stopDistrict');
+  const places = listField(form, 'stopPlace');
+  const count = Math.max(days.length, times.length, districts.length, places.length);
+  const stops: EventStop[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const day = days[index] || '';
+    const time = (times[index] || '').slice(0, 5);
+    const district = districts[index] || '';
+    const place = places[index] || '';
+    if (!day && !time && !district && !place) continue;
+    const startDate = day && time ? cyprusLocalToISO(`${day}T${time}`) : undefined;
+    if (!startDate) return { stops, error: 'Κάθε πόλη θέλει ημέρα και ώρα.' };
+    if (!isDistrict(district)) return { stops, error: 'Διάλεξε επαρχία για κάθε πόλη.' };
+    if (place.length < 2 || place.length > 160) return { stops, error: 'Συμπλήρωσε τον χώρο για κάθε πόλη.' };
+    stops.push({ startDate, district, locationName: place });
+  }
+  return { stops };
 }
 
 export function httpUrl(value: string): string | undefined {
@@ -88,6 +116,13 @@ export function parseSubmitForm(form: FormData): { data?: SubmitPayload; errors:
   const locationName = field(form, 'locationName');
   if (locationName.length < 2 || locationName.length > 160) errors.push('Συμπλήρωσε τον χώρο ή το χωριό.');
 
+  const tour = extraStops(form);
+  if (tour.error) errors.push(tour.error);
+  const stops =
+    startDate && isDistrict(district) && locationName.length >= 2 && tour.stops.length
+      ? [{ startDate, district, locationName }, ...tour.stops].sort((a, b) => a.startDate.localeCompare(b.startDate))
+      : undefined;
+
   const mapsRaw = field(form, 'googleMapsUrl');
   const googleMapsUrl = mapsRaw ? httpUrl(mapsRaw) : undefined;
   if (mapsRaw && !googleMapsUrl) errors.push('Ο σύνδεσμος χάρτη πρέπει να ξεκινά με http ή https.');
@@ -119,6 +154,7 @@ export function parseSubmitForm(form: FormData): { data?: SubmitPayload; errors:
       subcategory,
       priceText,
       ticketUrl,
+      stops,
       organizerContact,
       tier: 'free',
     },

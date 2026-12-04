@@ -98,6 +98,47 @@ export const eventType = defineType({
       validation: (rule) => rule.uri({ scheme: ['http', 'https'] }),
     }),
     defineField({
+      name: 'stops',
+      title: 'Other cities',
+      type: 'array',
+      group: 'schedule',
+      description: 'Extra performances when the event moves to another city. The first date and place stay above.',
+      of: [
+        defineField({
+          name: 'stop',
+          title: 'City',
+          type: 'object',
+          fields: [
+            defineField({
+              name: 'startDate',
+              title: 'Start',
+              type: 'datetime',
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'district',
+              title: 'District',
+              type: 'string',
+              options: { list: districtOptions },
+              validation: (rule) => rule.required(),
+            }),
+            defineField({
+              name: 'locationName',
+              title: 'Location name',
+              type: 'string',
+              validation: (rule) => rule.required().max(160),
+            }),
+          ],
+          preview: {
+            select: { date: 'startDate', district: 'district', place: 'locationName' },
+            prepare({ date, district, place }) {
+              return { title: place || 'City', subtitle: [district, date].filter(Boolean).join(' · ') };
+            },
+          },
+        }),
+      ],
+    }),
+    defineField({
       name: 'category',
       title: 'Category',
       type: 'string',

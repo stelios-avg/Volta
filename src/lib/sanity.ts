@@ -1,7 +1,7 @@
 import { createClient, type SanityClient } from '@sanity/client';
 import { isDistrict, isStatus, resolveListing } from '../../shared/taxonomy';
 import { env } from './env';
-import type { EventRecord, PortableBlock, VenueRecord } from './types';
+import type { EventRecord, EventStop, PortableBlock, VenueRecord } from './types';
 
 const EVENT_FIELDS = `{
   _id,
@@ -21,7 +21,8 @@ const EVENT_FIELDS = `{
   "imageAlt": coalesce(mainImage.alt, title),
   isFeatured,
   featuredUntil,
-  status
+  status,
+  stops[]{ startDate, district, locationName }
 }`;
 
 const LIST_QUERY = `*[_type == "event" && status == "published"] | order(startDate asc) ${EVENT_FIELDS}`;
@@ -46,6 +47,7 @@ interface SanityEvent {
   isFeatured?: boolean;
   featuredUntil?: string;
   status?: string;
+  stops?: { startDate?: string; district?: string; locationName?: string }[];
 }
 
 export interface NewEventInput {
@@ -62,6 +64,7 @@ export interface NewEventInput {
   priceText: string;
   ticketUrl?: string;
   organizerContact: string;
+  stops?: EventStop[];
   mainImage?: {
     _type: 'image';
     asset: { _type: 'reference'; _ref: string };
@@ -111,6 +114,14 @@ function writeClient(): SanityClient | null {
   });
 }
 
+function eventStops(stops?: { startDate?: string; district?: string; locationName?: string }[]): EventStop[] | undefined {
+  const clean = (stops ?? []).flatMap((stop) => {
+    if (!stop.startDate || !stop.district || !isDistrict(stop.district) || !stop.locationName) return [];
+    return [{ startDate: stop.startDate, district: stop.district, locationName: stop.locationName }];
+  });
+  return clean.length > 1 ? clean.sort((a, b) => a.startDate.localeCompare(b.startDate)) : undefined;
+}
+
 function imageUrl(url?: string): string {
   if (!url) return '/media/fallback.jpg';
   if (!url.includes('cdn.sanity.io')) return url;
@@ -136,6 +147,7 @@ export function normalizeEvent(doc: SanityEvent | null): EventRecord | null {
     subcategory: listing.subcategory,
     priceText: doc.priceText || 'Δωρεάν',
     ticketUrl: doc.ticketUrl,
+    stops: eventStops(doc.stops),
     imageUrl: imageUrl(doc.imageUrl),
     imageAlt: doc.imageAlt || doc.title,
     isFeatured: Boolean(doc.isFeatured),
@@ -192,6 +204,13 @@ export async function createPendingEvent(input: NewEventInput): Promise<string> 
     priceText: input.priceText,
     ticketUrl: input.ticketUrl,
     organizerContact: input.organizerContact,
+    stops: input.stops?.map((stop) => ({
+      _key: crypto.randomUUID().replace(/-/g, ''),
+      _type: 'stop',
+      startDate: stop.startDate,
+      district: stop.district,
+      locationName: stop.locationName,
+    })),
     mainImage: input.mainImage,
     isFeatured: false,
     status: 'published',

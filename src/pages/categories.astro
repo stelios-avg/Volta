@@ -5,7 +5,7 @@ import DoorFilters from '../components/DoorFilters.astro';
 import EventReel from '../components/EventReel.astro';
 import Layout from '../layouts/Layout.astro';
 import { getPublishedEvents } from '../lib/events';
-import { isUpcoming, matchesDoor, parseDistrictParam, parseSubcategoryParam } from '../lib/filters';
+import { isUpcoming, listingStop, matchesDoor, parseDistrictParam, parseSubcategoryParam } from '../lib/filters';
 import { categoryLabels, districtLabels } from '../lib/labels';
 import { fetchPublishedVenues } from '../lib/sanity';
 import { DOORS, LEGACY_CATEGORIES, doorHref, isCategory, listingKind, type Category } from '../../shared/taxonomy';
@@ -49,13 +49,16 @@ if (category) {
 }
 const eventSlides = (feed?.events ?? [])
   .filter((event) => category && matchesDoor(event, category, sub, district) && isUpcoming(event))
-  .map((event) => ({
-    name: event.title,
-    place: event.locationName || districtLabels[event.district],
-    year: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', year: 'numeric' }).format(new Date(event.startDate)),
-    image: event.imageUrl,
-    href: `/events/${event.slug}`,
-  }));
+  .map((event) => {
+    const stop = listingStop(event, district);
+    return {
+      name: event.title,
+      place: stop.locationName || districtLabels[stop.district],
+      year: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', year: 'numeric' }).format(new Date(stop.startDate)),
+      image: event.imageUrl,
+      href: `/events/${event.slug}`,
+    };
+  });
 const venueSlides = venues
   .filter((venue) => category && matchesDoor(venue, category, sub, district))
   .map((venue) => ({

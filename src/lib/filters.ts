@@ -95,9 +95,30 @@ export function timeframeWindow(timeframe: Timeframe, now = new Date()): { start
   return { start: today, end: addDays(today, daysUntilSunday) };
 }
 
+export function listingStop(
+  event: {
+    startDate: string;
+    district: District;
+    locationName: string;
+    stops?: { startDate: string; district: District; locationName: string }[];
+  },
+  district: District | 'all' = 'all',
+  now = new Date(),
+) {
+  const stops = event.stops?.length
+    ? event.stops
+    : [{ startDate: event.startDate, district: event.district, locationName: event.locationName }];
+  const inDistrict = district === 'all' ? stops : stops.filter((stop) => stop.district === district);
+  const pool = inDistrict.length ? inDistrict : stops;
+  const today = cyprusDate(now);
+  const upcoming = pool.filter((stop) => compareCalendar(cyprusDate(new Date(stop.startDate)), today) >= 0);
+  return (upcoming.length ? upcoming : pool).slice().sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+}
+
 export function isUpcoming(event: FilterableEvent, now = new Date()): boolean {
-  const end = cyprusDate(new Date(event.endDate || event.startDate));
-  return compareCalendar(end, cyprusDate(now)) >= 0;
+  const dates = [event.endDate || event.startDate, ...(event.stops?.map((stop) => stop.endDate || stop.startDate) ?? [])];
+  const today = cyprusDate(now);
+  return dates.some((iso) => compareCalendar(cyprusDate(new Date(iso)), today) >= 0);
 }
 
 export function isBoosted(
@@ -114,10 +135,16 @@ export function matchesEvent(event: FilterableEvent, filters: EventFilters, now 
   if (!isUpcoming(event, now)) return false;
   if (filters.timeframe) {
     const window = timeframeWindow(filters.timeframe, now);
-    const span = eventSpan(event);
-    if (!overlaps(span.start, span.end, window.start, window.end)) return false;
+    const spans = event.stops?.length
+      ? event.stops.map((stop) => ({
+          start: cyprusDate(new Date(stop.startDate)),
+          end: cyprusDate(new Date(stop.endDate || stop.startDate)),
+        }))
+      : [eventSpan(event)];
+    if (!spans.some((span) => overlaps(span.start, span.end, window.start, window.end))) return false;
   }
-  if (filters.district !== 'all' && event.district !== filters.district) return false;
+  const districts = [event.district, ...(event.stops?.map((stop) => stop.district) ?? [])];
+  if (filters.district !== 'all' && !districts.includes(filters.district)) return false;
   if (filters.category && event.category !== filters.category) return false;
   if (filters.subcategory) {
     const sub = subcategoryById(filters.subcategory);
@@ -129,13 +156,14 @@ export function matchesEvent(event: FilterableEvent, filters: EventFilters, now 
 }
 
 export function matchesDoor(
-  item: { category: Category; subcategory?: string; district: District },
+  item: { category: Category; subcategory?: string; district: District; stops?: { district: District }[] },
   door: Category,
   subcategory: string | null,
   district: District | 'all',
 ): boolean {
   if (item.category !== door) return false;
-  if (district !== 'all' && item.district !== district) return false;
+  const districts = [item.district, ...(item.stops?.map((stop) => stop.district) ?? [])];
+  if (district !== 'all' && !districts.includes(district)) return false;
   if (subcategory && item.subcategory !== subcategory) return false;
   return true;
 }

@@ -5,7 +5,7 @@ import DoorFilters from '../components/DoorFilters.astro';
 import EventReel from '../components/EventReel.astro';
 import Layout from '../layouts/Layout.astro';
 import { getPublishedEvents } from '../lib/events';
-import { filtersFromURL, matchesEvent } from '../lib/filters';
+import { filtersFromURL, listingStop, matchesEvent } from '../lib/filters';
 import { districtLabels } from '../lib/labels';
 import { listingKind } from '../../shared/taxonomy';
 
@@ -15,13 +15,16 @@ const feed = await getPublishedEvents();
 const slides = feed.events
   .filter((event) => matchesEvent(event, { ...filters, category: sub ? 'events' : null, subcategory: sub }))
   .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-  .map((event) => ({
-    name: event.title,
-    place: event.locationName || districtLabels[event.district],
-    year: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', year: 'numeric' }).format(new Date(event.startDate)),
-    image: event.imageUrl,
-    href: `/events/${event.slug}`,
-  }));
+  .map((event) => {
+    const stop = listingStop(event, filters.district);
+    return {
+      name: event.title,
+      place: stop.locationName || districtLabels[stop.district],
+      year: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', year: 'numeric' }).format(new Date(stop.startDate)),
+      image: event.imageUrl,
+      href: `/events/${event.slug}`,
+    };
+  });
 
 const description = 'Οι προσεχείς εκδηλώσεις στην Κύπρο.';
 ---

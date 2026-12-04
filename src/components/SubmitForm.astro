@@ -70,6 +70,11 @@ import { districtLabels } from '../lib/labels';
         <input name="endTime" type="time" />
       </label>
     </div>
+    <div class="tour">
+      <p>Αν η παράσταση πάει και σε άλλη πόλη, πρόσθεσέ την εδώ. Μένει μία καταχώριση.</p>
+      <div data-tour-list></div>
+      <button type="button" class="tour-add" data-tour-add>Πρόσθεσε άλλη πόλη</button>
+    </div>
   </fieldset>
 
   <fieldset class="submit-block" data-step-id="where">
@@ -222,6 +227,40 @@ import { districtLabels } from '../lib/labels';
     paint();
   };
 
+  const addTourStop = () => {
+    const district = form?.querySelector<HTMLSelectElement>('select[name="district"]');
+    const list = form?.querySelector<HTMLElement>('[data-tour-list]');
+    if (!district || !list) return;
+    const stop = document.createElement('div');
+    stop.className = 'tour-stop';
+    stop.innerHTML = `
+      <div class="submit-grid">
+        <label class="field"><span>Ημέρα</span><input name="stopDay" type="date" required /></label>
+        <label class="field"><span>Ώρα</span><input name="stopTime" type="time" required /></label>
+      </div>
+      <div class="submit-grid">
+        <label class="field"><span>Επαρχία</span></label>
+        <label class="field"><span>Χώρος</span><input name="stopPlace" required minlength="2" maxlength="160" placeholder="Θέατρο Ριάλτο" /></label>
+      </div>
+      <button type="button" class="tour-remove" data-tour-remove>Αφαίρεση</button>
+    `;
+    const placeLabel = stop.querySelectorAll('label.field')[2];
+    const select = district.cloneNode(true) as HTMLSelectElement;
+    select.name = 'stopDistrict';
+    select.required = true;
+    select.value = '';
+    placeLabel?.append(select);
+    list.append(stop);
+  };
+
+  form?.querySelector<HTMLButtonElement>('[data-tour-add]')?.addEventListener('click', addTourStop);
+  form?.querySelector<HTMLElement>('[data-tour-list]')?.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const remove = target.closest<HTMLButtonElement>('[data-tour-remove]');
+    remove?.closest('.tour-stop')?.remove();
+  });
+
   doorSelect?.addEventListener('change', applyListing);
   subSelect?.addEventListener('change', applyListing);
   applyListing();
@@ -294,3 +333,45 @@ import { districtLabels } from '../lib/labels';
     }
   });
 </script>
+
+<style>
+  .tour {
+    display: grid;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .tour p {
+    margin: 0;
+    color: #6f6d6a;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .tour-stop {
+    display: grid;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #d9d3c8;
+  }
+
+  .tour-add,
+  .tour-remove {
+    justify-self: start;
+    border: 1px solid #111;
+    border-radius: 999px;
+    background: transparent;
+    color: #16120c;
+    padding: 0.55rem 0.9rem;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tour-remove {
+    border-color: transparent;
+    padding-left: 0;
+    color: #6f6d6a;
+  }
+</style>

@@ -61,6 +61,7 @@ if (event) {
 const backHref = event ? doorHref(event.category) : '/browse';
 const backLabel = event ? categoryLabels[event.category] : 'Εκδηλώσεις';
 const subLabel = event?.subcategory ? subcategoryLabel(event.subcategory) : '';
+const stops = event?.stops && event.stops.length > 1 ? event.stops : null;
 ---
 
 <Layout
@@ -89,7 +90,7 @@ const subLabel = event?.subcategory ? subcategoryLabel(event.subcategory) : '';
               </>
             )}
             <span aria-hidden="true">·</span>
-            {districtLabels[event.district]}
+            {stops ? 'Περιοδεία' : districtLabels[event.district]}
             {event.isFeatured && <span>Προτεινόμενο</span>}
             {!upcoming && <span>Ολοκληρώθηκε</span>}
           </p>
@@ -102,14 +103,34 @@ const subLabel = event?.subcategory ? subcategoryLabel(event.subcategory) : '';
             <img src={fullImage} alt="" />
           </dialog>
           <dl>
-            <div>
-              <dt>Πότε</dt>
-              <dd>{formatWhen(event.startDate, event.endDate)}</dd>
-            </div>
-            <div>
-              <dt>Πού</dt>
-              <dd>{event.locationName}</dd>
-            </div>
+            {stops ? (
+              <div class="event-tour">
+                <dt>Πρόγραμμα</dt>
+                <dd>
+                  <ul>
+                    {stops.map((stop) => (
+                      <li>
+                        <span>{formatWhen(stop.startDate)}</span>
+                        <span>
+                          {districtLabels[stop.district]} · {stop.locationName}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <dt>Πότε</dt>
+                  <dd>{formatWhen(event.startDate, event.endDate)}</dd>
+                </div>
+                <div>
+                  <dt>Πού</dt>
+                  <dd>{event.locationName}</dd>
+                </div>
+              </>
+            )}
             <div>
               <dt>Είσοδος</dt>
               <dd>{event.priceText}</dd>
@@ -290,6 +311,28 @@ const subLabel = event?.subcategory ? subcategoryLabel(event.subcategory) : '';
     font-size: 16px;
     font-weight: 600;
     line-height: 1.4;
+  }
+
+  .event-tour {
+    grid-column: 1 / -1;
+  }
+
+  .event-tour ul {
+    display: grid;
+    gap: 12px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .event-tour li {
+    display: grid;
+    gap: 2px;
+  }
+
+  .event-tour li span:last-child {
+    color: #3c3832;
+    font-weight: 500;
   }
 
   .event-copy {

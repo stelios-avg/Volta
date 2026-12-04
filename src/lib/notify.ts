@@ -30,8 +30,21 @@ export async function notifyNewSubmission(input: SubmitPayload, id: string, orig
     ['Επαρχία', districtLabels[input.district]],
     ['Χώρος', input.locationName],
     ['Έναρξη', when],
-    ['Επικοινωνία', input.organizerContact],
+    ['Επικοινωνία', input.organizerContact || '—'],
   ];
+  if (input.stops && input.stops.length > 1) {
+    const tour = input.stops
+      .map((stop) => {
+        const date = new Intl.DateTimeFormat('el-CY', {
+          timeZone: 'Asia/Nicosia',
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(stop.startDate));
+        return `${date} · ${districtLabels[stop.district]} · ${stop.locationName}`;
+      })
+      .join(' | ');
+    rows.push(['Πρόγραμμα', tour]);
+  }
   const details = rows
     .map(([label, value]) => `<p><strong>${escape(label)}</strong><br />${escape(value)}</p>`)
     .join('');
