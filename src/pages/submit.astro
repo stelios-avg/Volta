@@ -36,14 +36,14 @@ const showForm = !status || status === 'cancelled';
 >
   <div class="submit-page">
     <div class="submit-bar">
-      <a href="/" class="submit-back">
+      <a href="/?ready=1" class="submit-back">
         <span aria-hidden="true">←</span>
         Αρχική
       </a>
     </div>
 
     <section class="submit-frame">
-      <a class="submit-brand" href="/" aria-label="Volta">
+      <a class="submit-brand" href="/?ready=1" aria-label="Volta">
         <img src="/favicon.png" alt="" width="72" height="72" />
         <span>Volta</span>
       </a>
@@ -61,7 +61,7 @@ const showForm = !status || status === 'cancelled';
                 ? 'Δοκιμαστική λειτουργία: δεν έχει συνδεθεί ακόμα το Sanity, οπότε η καταχώρηση δεν αποθηκεύτηκε.'
                 : 'Την λάβαμε. Θα ελεγχθεί και θα δημοσιευτεί μετά την έγκριση. Δεν χρειάζεται να κάνεις κάτι άλλο.'}
             </p>
-            <a href="/">Πίσω στην αρχική</a>
+            <a href="/?ready=1">Πίσω στην αρχική</a>
           </div>
         )
       }
@@ -80,7 +80,7 @@ const showForm = !status || status === 'cancelled';
                 <p>Αν χρεώθηκες, η δημοσίευση θα ολοκληρωθεί μόλις επιβεβαιωθεί η συνεδρία. Αλλιώς η καταχώρηση μένει σε αναμονή.</p>
               </>
             )}
-            <a href="/">Πίσω στην αρχική</a>
+            <a href="/?ready=1">Πίσω στην αρχική</a>
           </div>
         )
       }
@@ -94,7 +94,7 @@ const showForm = !status || status === 'cancelled';
                 ? 'Δοκιμαστική λειτουργία: χωρίς σύνδεση βάσης η καταχώρηση δεν αποθηκεύτηκε.'
                 : 'Η εκδήλωση αποθηκεύτηκε για έλεγχο.'}
             </p>
-            <a href="/">Πίσω στην αρχική</a>
+            <a href="/?ready=1">Πίσω στην αρχική</a>
           </div>
         )
       }

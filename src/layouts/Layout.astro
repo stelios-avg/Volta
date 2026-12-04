@@ -44,6 +44,9 @@ const json = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
           var meta = document.querySelector('meta[name="viewport"]');
           if (meta) meta.setAttribute('content', 'width=' + Math.round(narrow) + ', initial-scale=1, viewport-fit=cover');
         }
+        if (location.pathname === '/' && sessionStorage.getItem('volta-intro') === '1') {
+          document.documentElement.classList.add('intro-seen');
+        }
       } catch (error) {}
     </script>
     <title>{fullTitle}</title>
