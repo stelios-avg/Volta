@@ -56,7 +56,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       return json({ ok: true, id, preview: false, tier: parsed.data.tier });
     } catch (error) {
       console.error(error);
-      return json({ ok: false, errors: ['Η αποθήκευση στο Sanity απέτυχε. Δοκίμασε ξανά.'] }, 502);
+      return json({ ok: false, errors: ['Η καταχώριση δεν ολοκληρώθηκε. Δοκίμασε ξανά.'] }, 502);
     }
   }
 
