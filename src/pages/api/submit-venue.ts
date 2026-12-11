@@ -3,7 +3,7 @@ import { json, sameOrigin } from '../../lib/http';
 import { notifyNewVenue } from '../../lib/notify';
 import { canWriteSanity, createPendingVenue, uploadEventImage } from '../../lib/sanity';
 import { slugify } from '../../lib/slug';
-import { explainSaveError, imageMime, parseVenueForm } from '../../lib/submit';
+import { errorStatus, explainSaveError, explainUploadError, imageMime, parseVenueForm } from '../../lib/submit';
 import { textToBlocks } from '../../lib/text';
 
 export const prerender = false;
@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     if (mainImage) mainImage.alt = parsed.data.title;
   } catch (error) {
     console.error(error);
-    return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+    return json({ ok: false, errors: [explainUploadError(error)], code: errorStatus(error) }, 400);
   }
 
   try {
@@ -65,6 +65,6 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json({ ok: true, id, preview: false });
   } catch (error) {
     console.error(error);
-    return json({ ok: false, errors: [explainSaveError(error)] }, 502);
+    return json({ ok: false, errors: [explainSaveError(error)], code: errorStatus(error) }, 502);
   }
 };

@@ -83,23 +83,51 @@ export function imageMime(file: { type: string; name: string }): string | null {
   return null;
 }
 
-export function explainSaveError(error: unknown): string {
+function errorBits(error: unknown): { status?: number; raw: string } {
   const parts = [error instanceof Error ? error.message : ''];
+  let status: number | undefined;
   if (typeof error === 'object' && error) {
-    const body = (error as { responseBody?: unknown; details?: unknown }).responseBody ?? (error as { details?: unknown }).details;
-    if (typeof body === 'string') parts.push(body);
+    const record = error as { responseBody?: unknown; statusCode?: unknown };
+    if (typeof record.responseBody === 'string') parts.push(record.responseBody);
+    const code = Number(record.statusCode);
+    if (code >= 400 && code < 600) status = code;
   }
-  const raw = parts.join(' ').toLowerCase();
-  if (/image|asset|mime|decode|content-type|content type/.test(raw)) {
-    return 'Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.';
+  return { status, raw: parts.join(' ').toLowerCase() };
+}
+
+export function errorStatus(error: unknown): number | undefined {
+  return errorBits(error).status;
+}
+
+const PHOTO_PROBLEM = 'Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.';
+const SAVE_LATER = 'Η καταχώριση δεν αποθηκεύτηκε αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.';
+
+function accessProblem(status: number | undefined, raw: string): boolean {
+  return status === 401 || status === 403 || /unauthorized|session not found|forbidden|insufficient permission|permission denied/.test(raw);
+}
+
+export function explainSaveError(error: unknown): string {
+  const { status, raw } = errorBits(error);
+  if (accessProblem(status, raw)) return SAVE_LATER;
+  if (/decode|mime type|unsupported image|invalid image|not a valid image|content-type|content type/.test(raw)) {
+    return PHOTO_PROBLEM;
   }
-  if (/url|uri|website|google/.test(raw)) {
+  if (/invalid uri|invalid url|url scheme/.test(raw)) {
     return 'Το πρόβλημα είναι στον ιστότοπο ή στον σύνδεσμο χάρτη. Γράψε τη διεύθυνση, για παράδειγμα example.com.';
   }
-  if (/slug|title/.test(raw)) {
-    return 'Το πρόβλημα είναι στον τίτλο. Χρησιμοποίησε από 3 έως 140 χαρακτήρες.';
+  if (/slug/.test(raw)) return 'Το πρόβλημα είναι στον τίτλο. Χρησιμοποίησε από 3 έως 140 χαρακτήρες.';
+  return 'Η καταχώριση δεν αποθηκεύτηκε. Δοκίμασε ξανά.';
+}
+
+export function explainUploadError(error: unknown): string {
+  const { status, raw } = errorBits(error);
+  if (status === 400 && /decode|mime|unsupported|invalid image|not an image|content-type|content type/.test(raw)) {
+    return PHOTO_PROBLEM;
   }
-  return 'Η καταχώριση δεν αποθηκεύτηκε. Έλεγξε τον τίτλο, την κατηγορία, την επαρχία και την τοποθεσία και δοκίμασε ξανά.';
+  if (accessProblem(status, raw)) {
+    return 'Η εικόνα είναι εντάξει. Η καταχώριση δεν αποθηκεύτηκε αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.';
+  }
+  return 'Η εικόνα είναι εντάξει. Η καταχώριση δεν αποθηκεύτηκε. Δοκίμασε ξανά.';
 }
 
 export function isEventId(value: string): boolean {

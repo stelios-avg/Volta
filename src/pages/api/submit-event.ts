@@ -4,7 +4,7 @@ import { submitForReview } from '../../lib/inbox';
 import { notifyNewSubmission } from '../../lib/notify';
 import { canWriteSanity, createPendingEvent, uploadEventImage } from '../../lib/sanity';
 import { slugify } from '../../lib/slug';
-import { explainSaveError, imageMime, parseSubmitForm } from '../../lib/submit';
+import { errorStatus, explainSaveError, explainUploadError, imageMime, parseSubmitForm } from '../../lib/submit';
 import { textToBlocks } from '../../lib/text';
 
 export const prerender = false;
@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       if (mainImage) mainImage.alt = parsed.data.title;
     } catch (error) {
       console.error(error);
-      return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+      return json({ ok: false, errors: [explainUploadError(error)], code: errorStatus(error) }, 400);
     }
     try {
       const id = await createPendingEvent({
@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       return json({ ok: true, id, preview: false, tier: parsed.data.tier });
     } catch (error) {
       console.error(error);
-      return json({ ok: false, errors: [explainSaveError(error)] }, 502);
+      return json({ ok: false, errors: [explainSaveError(error)], code: errorStatus(error) }, 502);
     }
   }
 
