@@ -71,6 +71,37 @@ export function isContact(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || /^\+?[0-9][0-9\s()-]{6,}$/.test(value);
 }
 
+export function imageMime(file: { type: string; name: string }): string | null {
+  const type = file.type.toLowerCase();
+  if (type === 'image/jpeg' || type === 'image/jpg' || type === 'image/pjpeg') return 'image/jpeg';
+  if (type === 'image/png' || type === 'image/x-png') return 'image/png';
+  if (type === 'image/webp') return 'image/webp';
+  const name = file.name.toLowerCase();
+  if (/\.jpe?g$/.test(name)) return 'image/jpeg';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  return null;
+}
+
+export function explainSaveError(error: unknown): string {
+  const parts = [error instanceof Error ? error.message : ''];
+  if (typeof error === 'object' && error) {
+    const body = (error as { responseBody?: unknown; details?: unknown }).responseBody ?? (error as { details?: unknown }).details;
+    if (typeof body === 'string') parts.push(body);
+  }
+  const raw = parts.join(' ').toLowerCase();
+  if (/image|asset|mime|decode|content-type|content type/.test(raw)) {
+    return 'Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.';
+  }
+  if (/url|uri|website|google/.test(raw)) {
+    return 'Το πρόβλημα είναι στον ιστότοπο ή στον σύνδεσμο χάρτη. Γράψε τη διεύθυνση, για παράδειγμα example.com.';
+  }
+  if (/slug|title/.test(raw)) {
+    return 'Το πρόβλημα είναι στον τίτλο. Χρησιμοποίησε από 3 έως 140 χαρακτήρες.';
+  }
+  return 'Η καταχώριση δεν αποθηκεύτηκε. Έλεγξε τον τίτλο, την κατηγορία, την επαρχία και την τοποθεσία και δοκίμασε ξανά.';
+}
+
 export function isEventId(value: string): boolean {
   return /^(preview-[a-z0-9-]{3,96}|event-[0-9a-f-]{10,80})$/i.test(value);
 }

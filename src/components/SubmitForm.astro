@@ -300,6 +300,24 @@ import { districtLabels } from '../lib/labels';
     if (!errorBox) return;
     errorBox.hidden = !message;
     errorBox.textContent = message;
+    if (!message || !form) return;
+    const stepId = /φωτογραφ|ιστότοπ|σύνδεσμ|χάρτ|email|τηλέφων/.test(message)
+      ? 'extra'
+      : /επαρχ|τοποθεσ|διεύθυν|χωρι/.test(message)
+        ? 'where'
+        : /ημέρα|ώρα|πόλη|έναρξ|λήξ/.test(message)
+          ? 'when'
+          : /τίτλ|κατηγορ|περιγραφ|όνομα/.test(message)
+            ? 'what'
+            : null;
+    if (!stepId) return;
+    const list = panels();
+    const index = list.findIndex((panel) => panel.dataset.stepId === stepId);
+    if (index >= 0) {
+      step = index;
+      paint();
+    }
+    errorBox.scrollIntoView({ block: 'nearest' });
   };
 
   form?.addEventListener('submit', async (event) => {

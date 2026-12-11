@@ -3,13 +3,18 @@ import { json, sameOrigin } from '../../lib/http';
 import { notifyNewVenue } from '../../lib/notify';
 import { canWriteSanity, createPendingVenue, uploadEventImage } from '../../lib/sanity';
 import { slugify } from '../../lib/slug';
-import { parseVenueForm } from '../../lib/submit';
+import { explainSaveError, imageMime, parseVenueForm } from '../../lib/submit';
 import { textToBlocks } from '../../lib/text';
 
 export const prerender = false;
 
-const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_BYTES = 4_000_000;
+
+function imageProblem(file: File): string | null {
+  if (!imageMime(file)) return 'Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP.';
+  if (file.size > MAX_IMAGE_BYTES) return 'Το πρόβλημα είναι στη φωτογραφία. Πρέπει να είναι έως 4MB.';
+  return null;
+}
 
 export const POST: APIRoute = async ({ request, url }) => {
   if (!sameOrigin(request, url.origin)) {
@@ -25,24 +30,27 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (!parsed.data) return json({ ok: false, errors: parsed.errors }, 400);
 
   const image = form.get('image');
-  if (image instanceof File && image.size > 0) {
-    if (!IMAGE_TYPES.has(image.type)) {
-      return json({ ok: false, errors: ['Η εικόνα πρέπει να είναι JPG, PNG ή WebP.'] }, 400);
-    }
-    if (image.size > MAX_IMAGE_BYTES) {
-      return json({ ok: false, errors: ['Η εικόνα πρέπει να είναι έως 4MB.'] }, 400);
-    }
+  const imageFile = image instanceof File && image.size > 0 ? image : undefined;
+  if (imageFile) {
+    const problem = imageProblem(imageFile);
+    if (problem) return json({ ok: false, errors: [problem] }, 400);
   }
 
   if (!canWriteSanity()) {
     return json({ ok: true, id: `preview-${slugify(parsed.data.title)}`, preview: true });
   }
 
+  let mainImage;
+  try {
+    mainImage = imageFile ? await uploadEventImage(imageFile) : undefined;
+    if (mainImage) mainImage.alt = parsed.data.title;
+  } catch (error) {
+    console.error(error);
+    return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+  }
+
   try {
     const slug = slugify(parsed.data.title);
-    const imageFile = image instanceof File && image.size > 0 ? image : undefined;
-    const mainImage = imageFile ? await uploadEventImage(imageFile) : undefined;
-    if (mainImage) mainImage.alt = parsed.data.title;
     const id = await createPendingVenue({
       ...parsed.data,
       slug,
@@ -57,6 +65,6 @@ export const POST: APIRoute = async ({ request, url }) => {
     return json({ ok: true, id, preview: false });
   } catch (error) {
     console.error(error);
-    return json({ ok: false, errors: ['Η καταχώριση δεν ολοκληρώθηκε. Δοκίμασε ξανά.'] }, 502);
+    return json({ ok: false, errors: [explainSaveError(error)] }, 502);
   }
 };

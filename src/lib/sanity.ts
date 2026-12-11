@@ -1,6 +1,7 @@
 import { createClient, type SanityClient } from '@sanity/client';
 import { isDistrict, isStatus, resolveListing } from '../../shared/taxonomy';
 import { env } from './env';
+import { imageMime } from './submit';
 import type { EventRecord, EventStop, PortableBlock, VenueRecord } from './types';
 
 const EVENT_FIELDS = `{
@@ -175,7 +176,7 @@ export async function uploadEventImage(file: File): Promise<NewEventInput['mainI
   if (!client) return undefined;
   const asset = await client.assets.upload('image', Buffer.from(await file.arrayBuffer()), {
     filename: file.name || 'event-image',
-    contentType: file.type,
+    contentType: imageMime(file) || file.type || 'image/jpeg',
   });
   return {
     _type: 'image',
