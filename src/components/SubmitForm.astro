@@ -1,4 +1,5 @@
 ---
+import { REGIONS } from '../../shared/land';
 import { DISTRICTS, DOORS, SUBCATEGORIES } from '../../shared/taxonomy';
 import { districtLabels } from '../lib/labels';
 ---
@@ -122,6 +123,41 @@ import { districtLabels } from '../lib/labels';
         <span class="file-name">JPG, PNG ή WebP</span>
       </span>
     </label>
+    <div data-for="venue">
+      <p class="profile-note">Προφίλ παραγωγού, προαιρετικά. Φαίνεται στον χάρτη.</p>
+      <label class="field">
+        <span>Περιοχή</span>
+        <select name="region">
+          <option value="">Προαιρετικά</option>
+          {REGIONS.map((region) => <option value={region.id}>{region.label}</option>)}
+        </select>
+      </label>
+      <label class="field">
+        <span>Προϊόντα</span>
+        <input name="products" maxlength="240" placeholder="Κρασί, ζιβανία, ελιές" />
+      </label>
+      <div class="submit-grid">
+        <label class="field">
+          <span>Ώρες επισκέψεων</span>
+          <input name="visitHours" maxlength="160" placeholder="Σάββατο 10:00–16:00" />
+        </label>
+        <label class="field">
+          <span>Γευσιγνωσία</span>
+          <select name="tasting">
+            <option value="">Προαιρετικά</option>
+            <option value="yes">Δέχεται κοινό</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <span>Εργαστήριο</span>
+        <input name="workshop" maxlength="160" placeholder="Φτιάξε το δικό σου χαλλούμι" />
+      </label>
+      <label class="field">
+        <span>Τηλέφωνο ή email για επισκέπτες</span>
+        <input name="publicContact" maxlength="160" placeholder="Προαιρετικά. Δημοσιεύεται." />
+      </label>
+    </div>
     <label class="field">
       <span>Email ή τηλέφωνο επικοινωνίας</span>
       <input name="organizerContact" maxlength="160" placeholder="Προαιρετικά" />

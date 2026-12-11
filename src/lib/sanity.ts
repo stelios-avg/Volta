@@ -1,4 +1,5 @@
 import { createClient, type SanityClient } from '@sanity/client';
+import { isRegion } from '../../shared/land';
 import { isDistrict, isStatus, resolveListing } from '../../shared/taxonomy';
 import { env } from './env';
 import { imageMime } from './submit';
@@ -232,7 +233,13 @@ const VENUE_FIELDS = `{
   subcategory,
   "imageUrl": mainImage.asset->url,
   "imageAlt": coalesce(mainImage.alt, title),
-  status
+  status,
+  region,
+  products,
+  visitHours,
+  tasting,
+  workshop,
+  publicContact
 }`;
 
 const VENUE_LIST_QUERY = `*[_type == "venue" && status == "published"] | order(title asc) ${VENUE_FIELDS}`;
@@ -252,6 +259,12 @@ interface SanityVenue {
   imageUrl?: string;
   imageAlt?: string;
   status?: string;
+  region?: string;
+  products?: unknown;
+  visitHours?: string;
+  tasting?: boolean;
+  workshop?: string;
+  publicContact?: string;
 }
 
 export interface NewVenueInput {
@@ -265,6 +278,12 @@ export interface NewVenueInput {
   category: VenueRecord['category'];
   subcategory: string;
   organizerContact: string;
+  region?: string;
+  products?: string[];
+  visitHours?: string;
+  tasting?: boolean;
+  workshop?: string;
+  publicContact?: string;
   mainImage?: NewEventInput['mainImage'];
 }
 
@@ -286,7 +305,29 @@ function normalizeVenue(doc: SanityVenue | null): VenueRecord | null {
     imageUrl: imageUrl(doc.imageUrl),
     imageAlt: doc.imageAlt || doc.title,
     status: doc.status,
+    region: doc.region && isRegion(doc.region) ? doc.region : undefined,
+    products: stringList(doc.products),
+    visitHours: cleanLine(doc.visitHours),
+    tasting: doc.tasting === true ? true : undefined,
+    workshop: cleanLine(doc.workshop),
+    publicContact: cleanLine(doc.publicContact),
   };
+}
+
+function cleanLine(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, 180) : undefined;
+}
+
+function stringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items = value
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 1)
+    .slice(0, 8);
+  return items.length ? items : undefined;
 }
 
 export async function fetchPublishedVenues(): Promise<VenueRecord[]> {
@@ -320,6 +361,12 @@ export async function createPendingVenue(input: NewVenueInput): Promise<string> 
     category: input.category,
     subcategory: input.subcategory,
     organizerContact: input.organizerContact,
+    region: input.region,
+    products: input.products,
+    visitHours: input.visitHours,
+    tasting: input.tasting,
+    workshop: input.workshop,
+    publicContact: input.publicContact,
     mainImage: input.mainImage,
     status: 'published',
   });

@@ -1,4 +1,5 @@
 import { defineField, defineType } from 'sanity';
+import { REGIONS } from '../shared/land';
 import { DISTRICTS, DOORS, STATUSES, SUBCATEGORIES, listingKind } from '../shared/taxonomy';
 
 const districtOptions = DISTRICTS.map((district) => ({ title: district, value: district }));
@@ -94,6 +95,45 @@ export const venueType = defineType({
           if (typeof value !== 'string') return 'Η υποκατηγορία δεν ταιριάζει με την κατηγορία.';
           return listingKind(category, value) ? true : 'Η υποκατηγορία δεν ταιριάζει με την κατηγορία.';
         }),
+    }),
+    defineField({
+      name: 'region',
+      title: 'Mountain region',
+      type: 'string',
+      options: { list: REGIONS.map((region) => ({ title: region.label, value: region.id })) },
+    }),
+    defineField({
+      name: 'products',
+      title: 'Products',
+      type: 'array',
+      of: [{ type: 'string' }],
+      description: 'What they make. Shown on the public profile.',
+    }),
+    defineField({
+      name: 'visitHours',
+      title: 'Visiting hours',
+      type: 'string',
+      validation: (rule) => rule.max(160),
+    }),
+    defineField({
+      name: 'tasting',
+      title: 'Welcomes guests for a tasting',
+      type: 'boolean',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'workshop',
+      title: 'Workshop',
+      type: 'string',
+      description: 'For example, make your own halloumi.',
+      validation: (rule) => rule.max(160),
+    }),
+    defineField({
+      name: 'publicContact',
+      title: 'Visitor contact',
+      type: 'string',
+      description: 'Phone or email shown on the public profile.',
+      validation: (rule) => rule.max(160),
     }),
     defineField({
       name: 'organizerContact',

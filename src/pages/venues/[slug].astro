@@ -2,6 +2,7 @@
 export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
+import { regionById } from '../../../shared/land';
 import { categoryLabels, districtLabels, subcategoryLabel } from '../../lib/labels';
 import { doorHref } from '../../../shared/taxonomy';
 import { fetchVenueBySlug } from '../../lib/sanity';
@@ -24,6 +25,8 @@ const mapHref = venue?.googleMapsUrl || (venue ? `https://www.google.com/maps/se
 const backHref = venue ? doorHref(venue.category) : '/?ready=1';
 const backLabel = venue ? categoryLabels[venue.category] : 'Αρχική';
 const subLabel = venue?.subcategory ? subcategoryLabel(venue.subcategory) : '';
+const regionLabel = venue?.region ? regionById(venue.region)?.label : '';
+const contactHref = (value: string) => (value.includes('@') ? `mailto:${value}` : `tel:${value.replace(/[^\d+]/g, '')}`);
 ---
 
 <Layout title={venue ? venue.title : 'Ο χώρος δεν βρέθηκε'} description={summary || 'Χώρος φιλοξενίας στην Κύπρο.'} bare>
@@ -46,6 +49,12 @@ const subLabel = venue?.subcategory ? subcategoryLabel(venue.subcategory) : '';
               )}
               <span aria-hidden="true">·</span>
               {districtLabels[venue.district]}
+              {regionLabel && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <a href={`/land?region=${venue.region}#map`}>{regionLabel}</a>
+                </>
+              )}
             </p>
             <h1>{venue.title}</h1>
             {
@@ -68,6 +77,38 @@ const subLabel = venue?.subcategory ? subcategoryLabel(venue.subcategory) : '';
                 <dt>Υποκατηγορία</dt>
                 <dd>{subLabel || categoryLabels[venue.category]}</dd>
               </div>
+              {venue.products?.length ? (
+                <div>
+                  <dt>Προϊόντα</dt>
+                  <dd>{venue.products.join(', ')}</dd>
+                </div>
+              ) : null}
+              {venue.visitHours ? (
+                <div>
+                  <dt>Ώρες</dt>
+                  <dd>{venue.visitHours}</dd>
+                </div>
+              ) : null}
+              {venue.tasting ? (
+                <div>
+                  <dt>Γευσιγνωσία</dt>
+                  <dd>Δέχεται κοινό</dd>
+                </div>
+              ) : null}
+              {venue.workshop ? (
+                <div>
+                  <dt>Εργαστήριο</dt>
+                  <dd>{venue.workshop}</dd>
+                </div>
+              ) : null}
+              {venue.publicContact ? (
+                <div>
+                  <dt>Επικοινωνία</dt>
+                  <dd>
+                    <a href={contactHref(venue.publicContact)}>{venue.publicContact}</a>
+                  </dd>
+                </div>
+              ) : null}
             </dl>
             {html && <div class="event-copy" set:html={html} />}
             <div class="event-actions">
@@ -125,6 +166,9 @@ const subLabel = venue?.subcategory ? subcategoryLabel(venue.subcategory) : '';
     border: 1px solid #111;
     border-radius: 36px;
     padding: 42px 40px 32px;
+  }
+  .event-kicker a {
+    color: inherit;
   }
   .event-kicker {
     display: flex;

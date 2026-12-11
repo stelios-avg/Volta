@@ -1,3 +1,4 @@
+import { isRegion, type RegionId } from '../../shared/land';
 import { isCategory, isDistrict, listingKind, type Category, type District } from '../../shared/taxonomy';
 import { cyprusLocalToISO } from './dates';
 import type { EventStop } from './types';
@@ -202,6 +203,12 @@ export interface VenuePayload {
   category: Category;
   subcategory: string;
   organizerContact: string;
+  region?: RegionId;
+  products?: string[];
+  visitHours?: string;
+  tasting?: boolean;
+  workshop?: string;
+  publicContact?: string;
 }
 
 export function parseVenueForm(form: FormData): { data?: VenuePayload; errors: string[] } {
@@ -237,12 +244,46 @@ export function parseVenueForm(form: FormData): { data?: VenuePayload; errors: s
   const organizerContact = field(form, 'organizerContact');
   if (organizerContact && !isContact(organizerContact)) errors.push('Το email ή το τηλέφωνο δεν είναι έγκυρο.');
 
+  const regionRaw = field(form, 'region');
+  const region = regionRaw && isRegion(regionRaw) ? regionRaw : undefined;
+  if (regionRaw && !region) errors.push('Διάλεξε περιοχή από τη λίστα.');
+
+  const productParts = field(form, 'products')
+    .split(/[,،]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (productParts.some((item) => item.length > 40)) errors.push('Κάθε προϊόν μπορεί να έχει έως 40 χαρακτήρες.');
+  const products = productParts.filter((item) => item.length >= 2).slice(0, 8);
+
+  const visitHours = field(form, 'visitHours').slice(0, 160);
+  const workshop = field(form, 'workshop').slice(0, 160);
+  const tasting = field(form, 'tasting') === 'yes';
+
+  const publicContact = field(form, 'publicContact');
+  if (publicContact && !isContact(publicContact)) errors.push('Το τηλέφωνο ή το email για επισκέπτες δεν είναι έγκυρο.');
+
   if (errors.length || !isDistrict(district) || !isCategory(category) || listingKind(category, subcategory) !== 'venue') {
     return { errors };
   }
 
   return {
     errors: [],
-    data: { title, description, district, locationName, googleMapsUrl, websiteUrl: websiteUrlValue, category, subcategory, organizerContact },
+    data: {
+      title,
+      description,
+      district,
+      locationName,
+      googleMapsUrl,
+      websiteUrl: websiteUrlValue,
+      category,
+      subcategory,
+      organizerContact,
+      region,
+      products: products.length ? products : undefined,
+      visitHours: visitHours || undefined,
+      tasting: tasting || undefined,
+      workshop: workshop || undefined,
+      publicContact: publicContact || undefined,
+    },
   };
 }
