@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { json, sameOrigin } from '../../lib/http';
 import { submitForReview } from '../../lib/inbox';
-import { notifyNewSubmission } from '../../lib/notify';
+import { deliverHeldListing, notifyNewSubmission } from '../../lib/notify';
 import { canWriteSanity, createPendingEvent, uploadEventImage } from '../../lib/sanity';
 import { slugify } from '../../lib/slug';
-import { explainSaveError, imageMime, parseSubmitForm } from '../../lib/submit';
+import { categoryLabels, districtLabels, subcategoryLabel } from '../../lib/labels';
+import { IMAGE_HELD, explainSaveError, imageMime, imageWasRejected, parseSubmitForm } from '../../lib/submit';
 import { textToBlocks } from '../../lib/text';
 
 export const prerender = false;
@@ -39,14 +40,33 @@ export const POST: APIRoute = async ({ request, url }) => {
 
   const slug = slugify(parsed.data.title);
 
+  const when = new Intl.DateTimeFormat('el-CY', {
+    timeZone: 'Asia/Nicosia',
+    dateStyle: 'full',
+    timeStyle: 'short',
+  }).format(new Date(parsed.data.startDate));
+  const lines: [string, string][] = [
+    ['Τίτλος', parsed.data.title],
+    ['Κατηγορία', categoryLabels[parsed.data.category]],
+    ['Υποκατηγορία', subcategoryLabel(parsed.data.subcategory)],
+    ['Επαρχία', districtLabels[parsed.data.district]],
+    ['Χώρος', parsed.data.locationName],
+    ['Έναρξη', when],
+    ['Επικοινωνία', parsed.data.organizerContact],
+  ];
+
   if (canWriteSanity()) {
     let mainImage;
+    let photoHeld = false;
     try {
       mainImage = imageFile ? await uploadEventImage(imageFile) : undefined;
       if (mainImage) mainImage.alt = parsed.data.title;
     } catch (error) {
       console.error(error);
-      return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+      if (imageWasRejected(error)) {
+        return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+      }
+      photoHeld = Boolean(imageFile);
     }
     try {
       const id = await createPendingEvent({
@@ -56,14 +76,28 @@ export const POST: APIRoute = async ({ request, url }) => {
         mainImage,
       });
       try {
-        await notifyNewSubmission(parsed.data, id, url.origin);
+        if (photoHeld) {
+          await deliverHeldListing({
+            title: parsed.data.title,
+            image: imageFile,
+            lines,
+            note: 'Η εκδήλωση καταχωρίστηκε. Η φωτογραφία δεν μπήκε στη λίστα και είναι συνημμένη.',
+          });
+        } else {
+          await notifyNewSubmission(parsed.data, id, url.origin);
+        }
       } catch (error) {
         console.error(error);
       }
       return json({ ok: true, id, preview: false, tier: parsed.data.tier });
     } catch (error) {
       console.error(error);
-      return json({ ok: false, errors: [explainSaveError(error)] }, 502);
+      if (imageWasRejected(error)) {
+        return json({ ok: false, errors: [explainSaveError(error)] }, 400);
+      }
+      const kept = await deliverHeldListing({ title: parsed.data.title, image: imageFile, lines });
+      if (kept) return json({ ok: true, id: `mail-${slug}`, preview: false, emailed: true, tier: parsed.data.tier });
+      return json({ ok: false, errors: [imageFile ? IMAGE_HELD : explainSaveError(error)] }, 502);
     }
   }
 

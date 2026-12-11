@@ -84,24 +84,36 @@ export function imageMime(file: { type: string; name: string }): string | null {
   return null;
 }
 
-export function explainSaveError(error: unknown): string {
+const PHOTO_PROBLEM = 'Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.';
+
+function errorText(error: unknown): { status?: number; raw: string } {
   const parts = [error instanceof Error ? error.message : ''];
+  let status: number | undefined;
   if (typeof error === 'object' && error) {
-    const body = (error as { responseBody?: unknown; details?: unknown }).responseBody ?? (error as { details?: unknown }).details;
-    if (typeof body === 'string') parts.push(body);
+    const record = error as { responseBody?: unknown; statusCode?: unknown };
+    if (typeof record.responseBody === 'string') parts.push(record.responseBody);
+    const code = Number(record.statusCode);
+    if (code >= 400 && code < 600) status = code;
   }
-  const raw = parts.join(' ').toLowerCase();
-  if (/image|asset|mime|decode|content-type|content type/.test(raw)) {
-    return 'Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.';
-  }
-  if (/url|uri|website|google/.test(raw)) {
+  return { status, raw: parts.join(' ').toLowerCase() };
+}
+
+export function imageWasRejected(error: unknown): boolean {
+  const { status, raw } = errorText(error);
+  return status === 400 && /decode|mime|unsupported image|invalid image|not an image|content-type|content type/.test(raw);
+}
+
+export function explainSaveError(error: unknown): string {
+  const { raw } = errorText(error);
+  if (imageWasRejected(error)) return PHOTO_PROBLEM;
+  if (/invalid uri|invalid url|url scheme/.test(raw)) {
     return 'Το πρόβλημα είναι στον ιστότοπο ή στον σύνδεσμο χάρτη. Γράψε τη διεύθυνση, για παράδειγμα example.com.';
   }
-  if (/slug|title/.test(raw)) {
-    return 'Το πρόβλημα είναι στον τίτλο. Χρησιμοποίησε από 3 έως 140 χαρακτήρες.';
-  }
-  return 'Η καταχώριση δεν αποθηκεύτηκε. Έλεγξε τον τίτλο, την κατηγορία, την επαρχία και την τοποθεσία και δοκίμασε ξανά.';
+  if (/slug/.test(raw)) return 'Το πρόβλημα είναι στον τίτλο. Χρησιμοποίησε από 3 έως 140 χαρακτήρες.';
+  return 'Η καταχώριση δεν αποθηκεύτηκε αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.';
 }
+
+export const IMAGE_HELD = 'Η εικόνα είναι εντάξει. Η καταχώριση δεν αποθηκεύτηκε αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.';
 
 export function isEventId(value: string): boolean {
   return /^(preview-[a-z0-9-]{3,96}|event-[0-9a-f-]{10,80})$/i.test(value);
