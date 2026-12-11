@@ -185,13 +185,37 @@ export async function uploadEventImage(file: File): Promise<NewEventInput['mainI
   };
 }
 
-export async function createPendingEvent(input: NewEventInput): Promise<string> {
+async function createDraft(type: 'event' | 'venue', id: string, fields: Record<string, unknown>): Promise<void> {
   const client = writeClient();
   if (!client) throw new Error('Sanity is not configured');
-  const id = `event-${crypto.randomUUID()}`;
-  await client.create({
+  const attributes: { _id: string; _type: string; [key: string]: unknown } = {
     _id: `drafts.${id}`,
-    _type: 'event',
+    _type: type,
+  };
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null || value === '') continue;
+    if (Array.isArray(value) && value.length === 0) continue;
+    attributes[key] = value;
+  }
+  try {
+    await client.action({
+      actionType: 'sanity.action.document.create',
+      publishedId: id,
+      ifExists: 'fail',
+      attributes,
+    });
+  } catch (actionError) {
+    try {
+      await client.create(attributes);
+    } catch {
+      throw actionError;
+    }
+  }
+}
+
+export async function createPendingEvent(input: NewEventInput): Promise<string> {
+  const id = `event-${crypto.randomUUID()}`;
+  await createDraft('event', id, {
     title: input.title,
     slug: { _type: 'slug', current: input.slug },
     description: input.description,
@@ -304,12 +328,8 @@ export async function fetchVenueBySlug(slug: string): Promise<VenueRecord | null
 }
 
 export async function createPendingVenue(input: NewVenueInput): Promise<string> {
-  const client = writeClient();
-  if (!client) throw new Error('Sanity is not configured');
   const id = `venue-${crypto.randomUUID()}`;
-  await client.create({
-    _id: `drafts.${id}`,
-    _type: 'venue',
+  await createDraft('venue', id, {
     title: input.title,
     slug: { _type: 'slug', current: input.slug },
     description: input.description,
