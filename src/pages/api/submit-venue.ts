@@ -1,9 +1,10 @@
 import type { APIRoute } from 'astro';
 import { json, sameOrigin } from '../../lib/http';
-import { notifyNewVenue } from '../../lib/notify';
+import { deliverHeldListing, notifyNewVenue } from '../../lib/notify';
 import { canWriteSanity, createPendingVenue, uploadEventImage } from '../../lib/sanity';
 import { slugify } from '../../lib/slug';
-import { explainSaveError, imageMime, parseVenueForm } from '../../lib/submit';
+import { categoryLabels, districtLabels, subcategoryLabel } from '../../lib/labels';
+import { IMAGE_HELD, explainSaveError, imageMime, imageWasRejected, parseVenueForm } from '../../lib/submit';
 import { textToBlocks } from '../../lib/text';
 
 export const prerender = false;
@@ -41,16 +42,29 @@ export const POST: APIRoute = async ({ request, url }) => {
   }
 
   let mainImage;
+  let photoHeld = false;
   try {
     mainImage = imageFile ? await uploadEventImage(imageFile) : undefined;
     if (mainImage) mainImage.alt = parsed.data.title;
   } catch (error) {
     console.error(error);
-    return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+    if (imageWasRejected(error)) {
+      return json({ ok: false, errors: ['Το πρόβλημα είναι στη φωτογραφία. Χρησιμοποίησε JPG, PNG ή WebP, έως 4MB.'] }, 400);
+    }
+    photoHeld = Boolean(imageFile);
   }
 
+  const slug = slugify(parsed.data.title);
+  const lines: [string, string][] = [
+    ['Χώρος', parsed.data.title],
+    ['Κατηγορία', categoryLabels[parsed.data.category]],
+    ['Υποκατηγορία', subcategoryLabel(parsed.data.subcategory)],
+    ['Επαρχία', districtLabels[parsed.data.district]],
+    ['Τοποθεσία', parsed.data.locationName],
+    ['Ιστότοπος', parsed.data.websiteUrl || ''],
+    ['Επικοινωνία', parsed.data.organizerContact],
+  ];
   try {
-    const slug = slugify(parsed.data.title);
     const id = await createPendingVenue({
       ...parsed.data,
       slug,
@@ -58,13 +72,31 @@ export const POST: APIRoute = async ({ request, url }) => {
       mainImage,
     });
     try {
-      await notifyNewVenue(parsed.data, id, url.origin);
+      if (photoHeld) {
+        await deliverHeldListing({
+          title: parsed.data.title,
+          image: imageFile,
+          lines,
+          note: 'Ο χώρος καταχωρίστηκε. Η φωτογραφία δεν μπήκε στη λίστα και είναι συνημμένη.',
+        });
+      } else {
+        await notifyNewVenue(parsed.data, id, url.origin);
+      }
     } catch (error) {
       console.error(error);
     }
     return json({ ok: true, id, preview: false });
   } catch (error) {
     console.error(error);
-    return json({ ok: false, errors: [explainSaveError(error)] }, 502);
+    if (imageWasRejected(error)) {
+      return json({ ok: false, errors: [explainSaveError(error)] }, 400);
+    }
+    const kept = await deliverHeldListing({
+      title: parsed.data.title,
+      image: imageFile,
+      lines,
+    });
+    if (kept) return json({ ok: true, id: `mail-${slug}`, preview: false, emailed: true });
+    return json({ ok: false, errors: [imageFile ? IMAGE_HELD : explainSaveError(error)] }, 502);
   }
 };
