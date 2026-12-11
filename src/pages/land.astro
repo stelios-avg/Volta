@@ -1,0 +1,460 @@
+---
+export const prerender = false;
+
+import Layout from '../layouts/Layout.astro';
+import { cyprusDate } from '../lib/dates';
+import { districtLabels } from '../lib/labels';
+import {
+  MONTHS,
+  REGIONS,
+  ROUTES,
+  activeRegions,
+  coastPath,
+  landHref,
+  mapPlaces,
+  monthLabel,
+  parseLandQuery,
+  producersIn,
+  project,
+  regionById,
+  seasonsNow,
+} from '../lib/land';
+import { fetchPublishedVenues } from '../lib/sanity';
+import { subcategoryLabel } from '../lib/labels';
+import { DISTRICTS } from '../../shared/taxonomy';
+
+const filter = parseLandQuery(Astro.url);
+let venues: Awaited<ReturnType<typeof fetchPublishedVenues>> = [];
+try {
+  venues = await fetchPublishedVenues();
+} catch (error) {
+  console.error(error);
+}
+
+const places = mapPlaces(venues, filter);
+const producers = producersIn(venues, filter);
+const highlighted = new Set(activeRegions(filter));
+const current = seasonsNow();
+const nowMonth = cyprusDate().m;
+const region = filter.region ? regionById(filter.region) : null;
+const description = region
+  ? `${region.label}. ${region.blurb}`
+  : 'Χάρτης ανά επαρχία και ορεινή περιοχή, προφίλ παραγωγών, εποχικές δουλειές και διαδρομές μιας μέρας.';
+---
+
+<Layout title={region ? region.label : 'Η γη'} description={description}>
+  <div class="land">
+    <header class="land-intro">
+      <p class="kicker">Κύπρος</p>
+      <h1>Η γη</h1>
+      <p>Διάλεξε επαρχία ή ορεινή περιοχή. Δες ποιοι δέχονται κόσμο, τι γίνεται αυτή την εποχή και μια διαδρομή για το Σαββατοκύριακο.</p>
+      <nav class="jumps" aria-label="Μέσα στη σελίδα">
+        <a href="#map">Χάρτης</a>
+        <a href="#producers">Παραγωγοί</a>
+        <a href="#season">Εποχή</a>
+        <a href="#routes">Διαδρομές</a>
+      </nav>
+    </header>
+
+    <section id="map" class="block">
+      <div class="block-head">
+        <h2>Χάρτης</h2>
+        <p>{region ? region.blurb : 'Τρόοδος, Πιτσιλιά, Κρασοχώρια, Ακάμας και οι διπλανές τους περιοχές.'}</p>
+      </div>
+      <div class="filters">
+        <div>
+          <p>Επαρχία</p>
+          <div class="pills">
+            <a href={landHref({ region: filter.region })} class:list={[{ 'is-on': filter.district === 'all' }]}>Όλη η Κύπρος</a>
+            {DISTRICTS.map((district) => (
+              <a
+                href={landHref({ district, region: filter.region })}
+                class:list={[{ 'is-on': filter.district === district }]}
+              >
+                {districtLabels[district]}
+              </a>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p>Ορεινή περιοχή</p>
+          <div class="pills">
+            <a href={landHref({ district: filter.district })} class:list={[{ 'is-on': !filter.region }]}>Όλες</a>
+            {REGIONS.map((item) => (
+              <a
+                href={landHref({ district: filter.district, region: item.id })}
+                class:list={[{ 'is-on': filter.region === item.id }]}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-frame">
+          <svg viewBox="0 0 1000 640" role="img" aria-label="Χάρτης της Κύπρου">
+            <rect width="1000" height="640" rx="28" fill="#efe8dc" />
+            <path d={coastPath()} fill="#fbf7f0" stroke="#16120c" stroke-width="2.5" stroke-linejoin="round" />
+            {REGIONS.filter((item) => highlighted.has(item.id)).map((item) => {
+              const point = project(item.lat, item.lon);
+              return <circle cx={point.x} cy={point.y} r="46" fill="rgba(22,18,12,0.08)" stroke="#16120c" stroke-width="1.25" />;
+            })}
+            {places.map((place) => {
+              const point = project(place.lat, place.lon);
+              return (
+                <a href={place.href} aria-label={`${place.title}, ${place.kicker}`}>
+                  <circle cx={point.x} cy={point.y} r="14" fill="transparent" />
+                  <circle
+                    cx={point.x}
+                    cy={point.y}
+                    r={place.kind === 'venue' ? 6.5 : 5}
+                    fill={place.kind === 'venue' ? '#16120c' : '#fbf7f0'}
+                    stroke="#16120c"
+                    stroke-width="1.6"
+                  />
+                </a>
+              );
+            })}
+          </svg>
+          <p class="legend"><span class="dot is-fill"></span> Χώρος <span class="dot"></span> Χωριό</p>
+        </div>
+        <ul class="place-list">
+          {places.length ? (
+            places.map((place) => (
+              <li>
+                <a href={place.href}>
+                  <span>{place.kicker}</span>
+                  <strong>{place.title}</strong>
+                  <em>{place.note}</em>
+                </a>
+              </li>
+            ))
+          ) : (
+            <li class="empty">Τίποτα σε αυτό το φίλτρο. Δοκίμασε άλλη περιοχή ή <a href="/land#map">όλη την Κύπρο</a>.</li>
+          )}
+        </ul>
+      </div>
+    </section>
+
+    <section id="producers" class="block">
+      <div class="block-head">
+        <h2>Παραγωγοί και εργαστήρια</h2>
+        <p>Προϊόντα, ώρες επισκέψεων, γευσιγνωσία ή εργαστήριο, και πού να τους βρεις. Ό,τι λείπει δεν το έχουμε ακόμα από την καταχώριση.</p>
+      </div>
+      {producers.length ? (
+        <ul class="cards">
+          {producers.map((venue) => (
+            <li>
+              <a href={`/venues/${venue.slug}`}>
+                {venue.imageUrl && <img src={venue.imageUrl} alt="" width="640" height="420" />}
+                <div>
+                  <span>{[subcategoryLabel(venue.subcategory), venue.region ? regionById(venue.region)?.label : '', venue.locationName].filter(Boolean).join(' · ')}</span>
+                  <strong>{venue.title}</strong>
+                  {venue.products?.length ? <em>{venue.products.join(', ')}</em> : null}
+                  <ul>
+                    {venue.visitHours && <li>Ώρες: {venue.visitHours}</li>}
+                    {venue.tasting && <li>Δέχεται γευσιγνωσία</li>}
+                    {venue.workshop && <li>{venue.workshop}</li>}
+                    {!venue.visitHours && !venue.tasting && !venue.workshop && !venue.products?.length && <li>Τοποθεσία και κατηγορία. Οι ώρες μπαίνουν στην καταχώριση.</li>}
+                  </ul>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty-line">Δεν υπάρχει ακόμα παραγωγός σε αυτό το φίλτρο. <a href="/submit">Στείλε έναν χώρο</a> και σημείωσε περιοχή, προϊόντα και αν δέχεστε κόσμο.</p>
+      )}
+    </section>
+
+    <section id="season" class="block">
+      <div class="block-head">
+        <h2>Αυτή την εποχή</h2>
+        <p>Τρύγος, ελιές, ζιβανία και οι γιορτές των χωριών, για να ξέρεις πού αξίζει να πας το Σαββατοκύριακο.</p>
+      </div>
+      <ul class="cards season-cards">
+        {current.map((season) => (
+          <li>
+            <article>
+              <span>{monthLabel(season.months)}</span>
+              <strong>{season.label}</strong>
+              <em>{season.text}</em>
+              <div class="pills">
+                {season.regions.map((id) => (
+                  <a href={landHref({ region: id }, 'season')}>{regionById(id)?.label}</a>
+                ))}
+                {season.href && <a href={season.href}>Ημερολόγιο</a>}
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+      <ol class="year">
+        {MONTHS.map((name, index) => {
+          const month = index + 1;
+          const items = seasonsNow(new Date(Date.UTC(2026, month - 1, 15, 10)));
+          return (
+            <li class:list={[{ 'is-now': month === nowMonth }]}>
+              <span>{name}</span>
+              <em>{items.filter((season) => season.months.includes(month)).map((season) => season.label).join(' · ') || '—'}</em>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+
+    <section id="routes" class="block">
+      <div class="block-head">
+        <h2>Διαδρομές μιας μέρας</h2>
+        <p>Έτοιμη σειρά στάσεων. Καφές, παραγωγός, τραπέζι, και ο δρόμος της επιστροφής.</p>
+      </div>
+      <ul class="cards">
+        {ROUTES.map((route) => (
+          <li>
+            <a href={`/routes/${route.slug}`}>
+              <div>
+                <span>{regionById(route.region)?.label}</span>
+                <strong>{route.title}</strong>
+                <em>{route.summary}</em>
+                <ol>
+                  {route.stops.map((stop) => <li>{stop.title}</li>)}
+                </ol>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .land {
+    width: min(1120px, calc(100% - 32px));
+    margin: 0 auto;
+    padding: 28px 0 80px;
+    color: #16120c;
+  }
+  .kicker,
+  .place-list span,
+  .cards span,
+  .year span {
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .legend {
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .land-intro h1,
+  .block h2,
+  .cards strong,
+  .place-list strong {
+    font-weight: 650;
+    letter-spacing: -0.04em;
+  }
+  .land-intro h1 {
+    margin: 8px 0 10px;
+    font-size: clamp(48px, 8vw, 84px);
+    line-height: 0.9;
+  }
+  .land-intro > p,
+  .block-head p,
+  .cards em,
+  .place-list em,
+  .empty-line {
+    max-width: 62ch;
+    color: #3f3a34;
+    font-size: 16px;
+    line-height: 1.5;
+    font-style: normal;
+  }
+  .jumps,
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .jumps {
+    margin-top: 18px;
+  }
+  .jumps a,
+  .pills a {
+    border: 1px solid #16120c;
+    border-radius: 999px;
+    padding: 0.45rem 0.8rem;
+    color: #16120c;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .pills a.is-on,
+  .jumps a:hover,
+  .pills a:hover {
+    background: #16120c;
+    color: #f4efe4;
+  }
+  .block {
+    margin-top: 56px;
+  }
+  .block h2 {
+    margin: 0 0 8px;
+    font-size: clamp(32px, 4vw, 46px);
+  }
+  .filters {
+    display: grid;
+    gap: 16px;
+    margin: 22px 0;
+  }
+  .filters p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .map-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.8fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .map-frame,
+  .place-list,
+  .cards a,
+  .cards article,
+  .year {
+    border: 1px solid rgba(22, 18, 12, 0.16);
+    border-radius: 24px;
+    background: #fbf7f0;
+  }
+  .map-frame {
+    padding: 12px;
+  }
+  .map-frame svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 6px 2px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid #16120c;
+    border-radius: 999px;
+    background: #fbf7f0;
+  }
+  .dot.is-fill {
+    background: #16120c;
+    margin-left: 8px;
+  }
+  .place-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    max-height: 640px;
+    overflow: auto;
+  }
+  .place-list a,
+  .cards a {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 18px;
+  }
+  .place-list a:hover,
+  .cards a:hover {
+    background: #f3eee6;
+  }
+  .place-list strong,
+  .cards strong {
+    font-size: 20px;
+  }
+  .place-list em,
+  .cards em {
+    font-size: 14px;
+  }
+  .empty,
+  .empty-line {
+    padding: 16px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+  }
+  .cards img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 18px 18px 0 0;
+  }
+  .cards a,
+  .cards article {
+    overflow: hidden;
+    height: 100%;
+  }
+  .cards ul,
+  .cards ol {
+    margin: 8px 0 0;
+    padding-left: 1.1rem;
+    color: #3f3a34;
+  }
+  .season-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .season-cards article {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+  }
+  .year {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    margin: 14px 0 0;
+    padding: 8px;
+    list-style: none;
+  }
+  .year li {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .year em {
+    font-style: normal;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .year .is-now {
+    background: #16120c;
+    color: #f4efe4;
+  }
+  @media (max-width: 800px) {
+    .map-layout,
+    .cards,
+    .season-cards,
+    .year {
+      grid-template-columns: 1fr;
+    }
+    .place-list {
+      max-height: none;
+    }
+    .land-intro h1 {
+      font-size: 56px;
+    }
+  }
+</style>

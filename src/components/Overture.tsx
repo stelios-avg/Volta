@@ -21,6 +21,7 @@ const NAV = [
   { label: 'Πολιτισμός', href: '/categories?category=culture', glyph: 'columns' },
   { label: 'Οικογένεια', href: '/categories?category=family', glyph: 'people' },
   { label: 'Εξορμήσεις', href: '/categories?category=outings', glyph: 'tree' },
+  { label: 'Γη', href: '/land', glyph: 'map' },
   { label: 'Καταχώρηση', href: '/submit', glyph: 'plus' },
 ];
 const NAV_FOCUS = NAV.findIndex((item) => item.glyph === 'music');
@@ -93,6 +94,14 @@ function NavGlyph({ name }: { name: string }) {
       <svg {...props}>
         <path d="M3.5 17.5h17" />
         <path d="M4.5 17.5 10 8l2.6 3.4L15 8.8l4.5 8.7" />
+      </svg>
+    );
+  }
+  if (name === 'map') {
+    return (
+      <svg {...props}>
+        <path d="M4 7.5 9 5.5l6 2 5-2v11.5l-5 2-6-2-5 2V7.5z" />
+        <path d="M9 5.5v11.5M15 7.5v11.5" />
       </svg>
     );
   }

@@ -33,6 +33,12 @@ export interface VenueRecord {
   imageUrl: string;
   imageAlt: string;
   status: EventStatus;
+  region?: string;
+  products?: string[];
+  visitHours?: string;
+  tasting?: boolean;
+  workshop?: string;
+  publicContact?: string;
 }
 
 export interface EventStop {

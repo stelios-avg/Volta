@@ -5,11 +5,12 @@ const path = Astro.url.pathname;
 const submitActive = path.startsWith('/submit');
 const browseActive = path.startsWith('/browse');
 const categoriesActive = path.startsWith('/categories');
+const landActive = path.startsWith('/land') || path.startsWith('/routes');
 ---
 
 <header class="sticky top-0 z-30 border-b border-line/80 bg-sand/85 backdrop-blur-md">
-  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-    <a href="/?ready=1" class="flex items-center gap-2.5 rounded-xl">
+  <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+    <a href="/?ready=1" class="flex shrink-0 items-center gap-2.5 rounded-xl">
       <span class="grid h-9 w-9 place-items-center rounded-xl bg-ink text-sun">
         <Sun size={18} aria-hidden="true" />
       </span>
@@ -18,26 +19,29 @@ const categoriesActive = path.startsWith('/categories');
         <span class="block text-xs font-medium text-muted">Κύπρος</span>
       </span>
     </a>
-    <nav class="flex items-center gap-2 text-sm font-semibold">
-      <a href="/?ready=1" class:list={['rounded-full px-3 py-2', path === '/' ? 'text-ink' : 'text-muted']} aria-current={path === '/' ? 'page' : undefined}>
+    <nav class="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-sm font-semibold">
+      <a href="/?ready=1" class:list={['hidden shrink-0 rounded-full px-2 py-2 sm:inline', path === '/' ? 'text-ink' : 'text-muted']} aria-current={path === '/' ? 'page' : undefined}>
         Αρχική
       </a>
-      <a href="/categories" class:list={['rounded-full px-3 py-2', categoriesActive ? 'text-ink' : 'text-muted']} aria-current={categoriesActive ? 'page' : undefined}>
+      <a href="/categories" class:list={['shrink-0 rounded-full px-2 py-2 sm:px-3', categoriesActive ? 'text-ink' : 'text-muted']} aria-current={categoriesActive ? 'page' : undefined}>
         Κατηγορίες
       </a>
-      <a href="/browse" class:list={['rounded-full px-3 py-2', browseActive ? 'text-ink' : 'text-muted']} aria-current={browseActive ? 'page' : undefined}>
+      <a href="/browse" class:list={['shrink-0 rounded-full px-2 py-2 sm:px-3', browseActive ? 'text-ink' : 'text-muted']} aria-current={browseActive ? 'page' : undefined}>
         Εκδηλώσεις
       </a>
-      <a
-        href="/submit"
-        class:list={[
-          'rounded-full px-3.5 py-2',
-          submitActive ? 'bg-ink text-white' : 'bg-ink text-white',
-        ]}
-        aria-current={submitActive ? 'page' : undefined}
-      >
-        Καταχώρηση
+      <a href="/land" class:list={['order-first shrink-0 rounded-full px-2 py-2 sm:order-none sm:px-3', landActive ? 'text-ink' : 'text-muted']} aria-current={landActive ? 'page' : undefined}>
+        Γη
       </a>
     </nav>
+    <a
+      href="/submit"
+      class:list={[
+        'shrink-0 rounded-full px-3 py-2 sm:px-3.5',
+        submitActive ? 'bg-ink text-white' : 'bg-ink text-white',
+      ]}
+      aria-current={submitActive ? 'page' : undefined}
+    >
+      Καταχώρηση
+    </a>
   </div>
 </header>
