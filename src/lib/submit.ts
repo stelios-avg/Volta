@@ -124,7 +124,9 @@ export function explainUploadError(error: unknown): string {
   if (status === 400 && /decode|mime|unsupported|invalid image|not an image|content-type|content type/.test(raw)) {
     return PHOTO_PROBLEM;
   }
-  if (accessProblem(status, raw)) return SAVE_LATER;
+  if (accessProblem(status, raw)) {
+    return 'Η εικόνα είναι εντάξει. Η καταχώριση δεν αποθηκεύτηκε αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.';
+  }
   return 'Η εικόνα είναι εντάξει. Η καταχώριση δεν αποθηκεύτηκε. Δοκίμασε ξανά.';
 }
 
